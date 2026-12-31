@@ -807,9 +807,10 @@ const RSVP_URL='https://script.google.com/macros/s/AKfycbzqIJgtC2Q6G1N2jcUldrH2k
 f.addEventListener('submit',async e=>{e.preventDefault();const days=[$('d1c').checked&&'10 March (pheras)',$('d2c').checked&&'11 March (vows)'].filter(Boolean);
  const btn=f.querySelector('[type=submit]');
  if(RSVP_URL){btn.disabled=true;btn.textContent='Sending…';
-  try{await fetch(RSVP_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:$('nm').value.trim(),day1:$('d1c').checked?'Yes':'No',day2:$('d2c').checked?'Yes':'No',note:$('msg').value.trim()})});
-   done.classList.add('sent');done.querySelector('p').textContent='Your reply has reached us. We can’t wait to see you.';f.style.display='none';done.style.display='block';tie(true);return}
-  catch(_){btn.disabled=false;btn.textContent='Send RSVP'}}
+  /* the reply is only shown as received when the Sheet answers 'ok'; otherwise guests get the copy / WhatsApp fallback so nothing is lost */
+  let ok=false;try{const r=await fetch(RSVP_URL,{method:'POST',body:new URLSearchParams({name:$('nm').value.trim(),day1:$('d1c').checked?'Yes':'No',day2:$('d2c').checked?'Yes':'No',note:$('msg').value.trim()})});ok=r.ok&&(await r.text()).trim()==='ok'}catch(_){}
+  btn.disabled=false;btn.textContent='Send RSVP';
+  if(ok){done.classList.add('sent');done.querySelector('p').textContent='Your reply has reached us. We can’t wait to see you.';f.style.display='none';done.style.display='block';tie(true);return}}
  out.textContent=`RSVP — ${$('nm').value.trim()}\nAttending: ${days.length?days.join(' & '):"Sadly can't make it"}\n${$('msg').value.trim()}`.trim();
  $('wa').href='https://wa.me/?text='+encodeURIComponent(out.textContent);f.style.display='none';done.style.display='block';tie(true)});
 $('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(out.textContent);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the text to copy'}});
