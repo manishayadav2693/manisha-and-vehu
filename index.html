@@ -353,7 +353,7 @@ footer .lab{margin-top:12px}
      <div class="tg" role="group" aria-label="Which days will you attend?"><label><input type="checkbox" id="d1c"><span>Attending<br>10 March</span></label><label><input type="checkbox" id="d2c"><span>Attending<br>11 March</span></label></div>
      <label class="lab" for="msg">A note for us</label><textarea id="msg" rows="2"></textarea>
     </div>
-    <div><button class="btn solid" type="submit">Send RSVP</button></div>
+    <div><button class="btn solid" type="submit">Send RSVP</button><p id="rsvpErr" role="alert" style="margin:10px 0 0;color:var(--acc);font-style:italic"></p></div>
    </form>
    <div id="done" aria-live="polite"><h3 data-ekey="e36">Thank you</h3><p style="margin:0;color:var(--soft)" data-ekey="e37">Copy your reply and send it to us on WhatsApp.</p><pre id="out"></pre>
     <div class="fallback" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn solid" type="button" id="copy">Copy reply</button><a class="btn" id="wa" href="#" target="_blank" rel="noopener">Open WhatsApp</a></div></div>
@@ -816,7 +816,10 @@ f.addEventListener('submit',async e=>{e.preventDefault();const days=[$('d1c').ch
  const btn=f.querySelector('[type=submit]');
  const fields={name:$('nm').value.trim(),day1:$('d1c').checked?'Yes':'No',day2:$('d2c').checked?'Yes':'No',note:$('msg').value.trim()};
  if(RSVP_URL){btn.disabled=true;btn.textContent='Sending…';const ok=await sendRSVP(fields);btn.disabled=false;btn.textContent='Send RSVP';
-  if(ok){done.classList.add('sent');done.querySelector('p').textContent='Your reply has reached us. We can’t wait to see you.';f.style.display='none';done.style.display='block';tie(true);return}}
+  /* saved: a simple thank-you. Not saved: say so and keep their answers, so a second tap sends them again. */
+  const er=$('rsvpErr');if(ok){er.textContent='';done.classList.add('sent');done.querySelector('p').textContent='We can’t wait to see you.';f.style.display='none';done.style.display='block';tie(true)}
+  else er.textContent='That didn’t go through. Please try again in a moment.';
+  return}
  out.textContent=`RSVP — ${$('nm').value.trim()}\nAttending: ${days.length?days.join(' & '):"Sadly can't make it"}\n${$('msg').value.trim()}`.trim();
  $('wa').href='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(out.textContent);f.style.display='none';done.style.display='block';tie(true)});
 $('copy').addEventListener('click',async e=>{const t=out.textContent;let ok=false;
