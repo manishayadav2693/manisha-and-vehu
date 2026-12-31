@@ -102,9 +102,13 @@ nav a.l:hover::after{transform:none}
 /* hero: the big moment */
 #hero{position:relative;height:100vh;height:100svh;min-height:620px;overflow:hidden;background:var(--op-bg);transition:background .6s}
 #heroSvg{position:absolute;inset:0;width:100%;height:100%}
-#field{position:absolute;inset:-3%;width:106%;height:106%;opacity:0;transition:opacity 1.6s ease;animation:drift 26s ease-in-out infinite alternate}
-#field.on{opacity:1}
-@keyframes drift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.05) translate(-1%,-1%)}}
+#field,.fl{position:absolute;inset:-3%;width:106%;height:106%;opacity:0;transition:opacity 1.6s ease;pointer-events:none}
+.fl{will-change:transform;backface-visibility:hidden}
+#field.on,#field.on~.fl{opacity:1}
+.fl.l0{animation:fd0 23s ease-in-out infinite alternate}.fl.l1{animation:fd1 17s ease-in-out infinite alternate}.fl.l2{animation:fd2 12s ease-in-out infinite alternate}
+@keyframes fd0{from{transform:translate3d(-4px,-3px,0)}to{transform:translate3d(4px,3px,0)}}
+@keyframes fd1{from{transform:translate3d(9px,-6px,0)}to{transform:translate3d(-9px,6px,0)}}
+@keyframes fd2{from{transform:translate3d(-15px,8px,0) scale(1)}to{transform:translate3d(15px,-8px,0) scale(1.02)}}
 #heroSvg .fade{opacity:0;transition:opacity .7s}#heroSvg .fade.on{opacity:1}
 #names{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(88vw,1000px);height:auto;overflow:visible}
 #names{filter:drop-shadow(0 0 22px #1e0618) drop-shadow(0 0 6px #1e0618)}
@@ -514,8 +518,8 @@ function buildEnv(){env.innerHTML='';const d=el('defs',{},env);
  const card=el('g',{class:'card'},env);el('rect',{x:46,y:34,width:348,height:226,rx:2,fill:'#fffdfb',stroke:'#e6d0dc'},card);
  el('rect',{x:56,y:44,width:328,height:206,fill:'none',stroke:PL,'stroke-width':.8,opacity:.6},card);
  const ct=el('g',{class:'ct'},card);
- el('text',{x:220,y:72,'text-anchor':'middle','font-family':'Jost, sans-serif','font-weight':600,'font-size':11,'letter-spacing':'3.5',fill:PL},ct).textContent='YOU ARE INVITED';
- el('text',{x:220,y:110,'text-anchor':'middle','font-family':'Gloock, serif','font-size':30,fill:PL},ct).textContent='Manisha & Vehu';
+ el('text',{x:220,y:72,'text-anchor':'middle','font-family':'Jost, sans-serif','font-weight':600,'font-size':11,'letter-spacing':'3.5',fill:PL},ct).textContent='SAVE THE DATES';
+ el('text',{x:220,y:110,'text-anchor':'middle','font-family':'Gloock, serif','font-size':30,fill:PL},ct).textContent='10 · 11 March';
  /* emboss helper: a raised line in the paper */
  const emb=(g,dd,w=1.2)=>{el('path',{d:dd,fill:'none',stroke:HL,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',transform:'translate(-.7 -.7)',opacity:.9},g);el('path',{d:dd,fill:'none',stroke:PL2,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.85},g)};
  /* corner ornament: a double bracket whose ends curl outwards */
@@ -663,17 +667,14 @@ function drawField(){const cv=$('field'),W=cv.clientWidth,H=cv.clientHeight;if(!
   g.shadowBlur=0;g.fillStyle='#e6c47a';g.beginPath();g.arc(0,0,r*.26,0,6.283);g.fill();g.fillStyle='#8b6a1e';for(let i=0;i<7;i++){const t=i/7*6.283;g.beginPath();g.arc(Math.cos(t)*r*.14,Math.sin(t)*r*.14,r*.04+.4,0,6.283);g.fill()}g.restore()};
  const layers=[[520,4,8,.45,1.2,0],[300,8,14,.8,.4,0],[110,13,22,1,0,1]].map(([n,a,b,al,bl,glow])=>{const [c,g]=mkL();for(let i=0;i<n*k;i++)flower(g,rnd()*W,rnd()*H,a+rnd()*(b-a),al*(.7+rnd()*.3),glow);
   if(!bl)return c;const [c2,g2]=mkL();g2.setTransform(1,0,0,1,0,0);g2.filter=`blur(${bl*dpr}px)`;g2.drawImage(c,0,0);return c2});
- const base=document.createElement('canvas');base.width=cv.width;base.height=cv.height;base.getContext('2d').drawImage(cv,0,0);
+ /* each depth gets its own layer above the base; CSS drifts them, so nothing is repainted per frame */
+ const hostEl=cv.parentNode;hostEl.querySelectorAll('canvas.fl').forEach(c=>c.remove());let after=cv;
+ const put=(src,cls)=>{const c=document.createElement('canvas');c.className='fl '+cls;c.setAttribute('aria-hidden','true');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);after.after(c);after=c};
+ layers.forEach((c,i)=>put(c,'l'+i));
  const [ov,o]=mkL();
  const v=o.createRadialGradient(W/2,H*.3,0,W/2,H*.3,Math.max(W,H)*.6);v.addColorStop(0,'rgba(30,6,24,.82)');v.addColorStop(.45,'rgba(30,6,24,.55)');v.addColorStop(1,'rgba(30,6,24,.15)');o.fillStyle=v;o.fillRect(0,0,W,H);
  const b=o.createLinearGradient(0,H*.55,0,H);b.addColorStop(0,'rgba(30,6,24,0)');b.addColorStop(1,'rgba(30,6,24,.85)');o.fillStyle=b;o.fillRect(0,0,W,H);
- FLD={x,dpr,base,layers,ov};paintField(performance.now());if(!RM&&!fldRaf)fldRaf=requestAnimationFrame(fieldLoop)}
-/* the flowers drift softly in three depths, the nearest ones gently glowing */
-let FLD=null,fldRaf=0;
-function paintField(t){const {x,dpr,base,layers,ov}=FLD;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,base.width,base.height);x.drawImage(base,0,0);
- layers.forEach((c,i)=>{const amp=(4+i*6)*dpr,sp=[.00012,.00017,.00023][i];x.globalAlpha=i===2?.82+.18*Math.sin(t*.0009):1;x.drawImage(c,Math.sin(t*sp+i*1.7)*amp,Math.cos(t*sp*.8+i*2.3)*amp*.7)});
- x.globalAlpha=1;x.drawImage(ov,0,0)}
-function fieldLoop(t){fldRaf=requestAnimationFrame(fieldLoop);if(FLD&&scrollY<hero.offsetHeight&&!document.hidden)paintField(t)}
+ put(ov,'ov')}
 
 /* the haveli door */
 function buildDoor(){const s=$('doorSvg');s.innerHTML='';const L='#5c1a49',AQ='#3fbfae',AQd='#1d6f66',WP='#f3dfea',WA='#d4efe9',BG='#f7fbf9';
@@ -837,7 +838,7 @@ function applyTheme(i){T=THEMES[i];const r=document.documentElement.style;
  }
 applyTheme(0);
 
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const fin=heroDone||opened;heroBuild(fin);buildNames(fin);buildTags();drawField()},160)});
+let rz,lastW=innerWidth,lastH=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Math.abs(innerWidth-lastW)<2&&Math.abs(innerHeight-lastH)<180)return;lastW=innerWidth;lastH=innerHeight;const fin=heroDone||opened;heroBuild(fin);buildNames(fin);buildTags();drawField()},160)});
 $('replay').addEventListener('click',()=>{scrollTo(0,0);location.reload()});
 if('scrollRestoration' in history)history.scrollRestoration='manual';toTop();
 /* door: windows open one by one as it comes into view; videos play only while visible */
