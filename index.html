@@ -316,10 +316,10 @@ footer .lab{margin-top:12px}
     <svg class="str" id="tagStr" aria-hidden="true"></svg>
     <div class="tag her" style="left:14px" role="button" tabindex="0" aria-label="10 March tag, tap to turn over"><div class="tin">
      <div class="face front"><div class="d">10</div><div class="m">March · Wednesday</div><div class="e">the pheras</div><div class="hint">tap to turn</div></div>
-     <div class="face back"><div class="m">Wednesday, 10 March</div><div class="e">from 4 in the afternoon</div><button class="btn" type="button" data-cal="1">Google Calendar</button><a class="calx" href="assets/pheras.ics" download="Manisha-Vehu-pheras.ics">Apple / Outlook</a></div></div></div>
+     <div class="face back"><div class="m">Wednesday, 10 March</div><div class="e">from 4 in the afternoon</div><button class="btn" type="button" data-cal="1">Add to calendar</button></div></div></div>
     <div class="tag his" style="right:14px" role="button" tabindex="0" aria-label="11 March tag, tap to turn over"><div class="tin">
      <div class="face front"><div class="d">11</div><div class="m">March · Thursday</div><div class="e">the vows</div><div class="hint">tap to turn</div></div>
-     <div class="face back"><div class="m">Thursday, 11 March</div><div class="e">half past nine</div><button class="btn" type="button" data-cal="2">Google Calendar</button><a class="calx" href="assets/vows.ics" download="Manisha-Vehu-vows.ics">Apple / Outlook</a></div></div></div>
+     <div class="face back"><div class="m">Thursday, 11 March</div><div class="e">half past nine</div><button class="btn" type="button" data-cal="2">Add to calendar</button></div></div></div>
    </div>
    <p class="tagcap">Turn them over to add to your calendar.</p>
   </div>
@@ -750,10 +750,6 @@ function buildTags(){const box=$('tags'),sv=$('tagStr');sv.innerHTML='';const W=
   cord(s,t.classList.contains('her')?'her':'his',3.6,`M${cxp} 0V${len+21}`);t.prepend(s);t.style.transformOrigin=`50% ${-len}px`;
   marigold(sv,t.offsetLeft+cxp,10,8)})}
 document.querySelectorAll('.tag').forEach(t=>{const fl=()=>t.classList.toggle('flip');t.addEventListener('click',fl);t.addEventListener('keydown',e=>{if(e.target===t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fl()}})});
-/* Apple / Outlook: a plain .ics link on the real site; inside the Claude preview, files are handed over through its downloads capability */
-{let DL=null;const ICS={};
- if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d;if(d)document.querySelectorAll('a.calx').forEach(a=>fetch(a.href).then(r=>r.text()).then(t=>ICS[a.href]=t).catch(()=>{}))}).catch(()=>{});
- document.querySelectorAll('a.calx').forEach(a=>a.addEventListener('click',e=>{e.stopPropagation();if(DL&&ICS[a.href]){e.preventDefault();DL.save({filename:a.getAttribute('download'),data:ICS[a.href]}).catch(()=>{})}}))}
 document.querySelectorAll('[data-cal]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const one=b.dataset.cal==='1';
  const ev=one?{d:'20270310T103000Z/20270310T183000Z',t:'Manisha & Vehu — the pheras',x:'Pheras at 4 PM, dinner from 6 PM, then a dance party till your heart desires'}:{d:'20270311T040000Z/20270311T073000Z',t:'Manisha & Vehu — the vows',x:'Christian ceremony at half past nine, followed by brunch'};
  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.t)+'&dates='+ev.d+'&details='+encodeURIComponent(ev.x)+'&location='+encodeURIComponent('Khohar Haveli, Sohna, Gurugram'),'_blank','noopener')}));
