@@ -149,7 +149,7 @@ h2.rh.go .nd{left:calc(100% - 10px);opacity:1;transform:none}
 .intro{color:var(--soft);font-style:italic;margin:-14px 0 30px;max-width:34em}
 .letterbox{max-width:34em;margin-top:6px}
 a.calx{display:block;margin-top:10px;font:600 11px Jost,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:inherit;opacity:.85}
-#done.sent pre,#done.sent .fallback{display:none}
+#done.sent pre,#done.sent .fallback{display:none!important}
 footer .seeyou{font-style:italic;font-size:clamp(20px,2vw,24px);color:var(--acc);margin:6px 0 10px}
 p,summary,.knotcap,.tagcap{text-wrap:pretty}.letterbox p{margin:0 0 18px;font-size:clamp(17px,1.35vw,19.5px);line-height:1.75;color:var(--ink)}
 .letterbox .salute{font-style:italic;color:var(--acc)}.letterbox .signoff{margin-top:26px;font-style:italic;color:var(--soft)}.letterbox .signoff b{font-style:normal;font-family:Gloock,serif;font-weight:400;font-size:1.25em;color:var(--acc)}
@@ -231,7 +231,7 @@ form{display:grid;gap:22px}
 .by{font:400 clamp(30px,4vw,42px)/1.05 Gloock,serif;text-transform:uppercase;color:var(--acc);margin:6px 0 18px}
 #done{display:none}
 #done h3{font:400 34px Gloock,serif;text-transform:uppercase;color:var(--acc);margin:0 0 6px}
-#out{white-space:pre-wrap;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:14px 2px;font:400 17px/1.6 Newsreader,serif;margin:16px 0}
+#out{-webkit-user-select:text;user-select:text;white-space:pre-wrap;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:14px 2px;font:400 17px/1.6 Newsreader,serif;margin:16px 0}
 #knot{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;overflow:visible}
 #knot .stp image{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
 #knot:hover .stp image{transform:translateY(-4px) scale(1.03)}
@@ -804,17 +804,28 @@ async function tie(on){if(tied===on)return;tied=on;
 $('knot').addEventListener('click',()=>tie(!tied));
 const f=$('f'),done=$('done'),out=$('out');
 /* RSVPs go to a Google Sheet through its Apps Script web app; paste the deployment's /exec link here. Until then, guests copy their reply instead. */
+/* sends the reply as a script request, which works in every browser (WhatsApp's and Instagram's built-in ones too) and tells us it was saved */
+function sendRSVP(p){return new Promise(res=>{const cb='rsvp'+Date.now(),sc=document.createElement('script');let t;
+ const end=v=>{clearTimeout(t);try{delete window[cb]}catch(_){window[cb]=undefined}sc.remove();res(v)};
+ window[cb]=d=>end(!!(d&&d.ok));sc.onerror=()=>end(false);t=setTimeout(()=>end(false),15000);
+ sc.src=RSVP_URL+'?'+new URLSearchParams(Object.assign({},p,{callback:cb}));document.body.appendChild(sc)})}
+/* if the Sheet can't be reached: copy the reply, or send it on WhatsApp (to this number, once it's filled in) */
+const WA_NUMBER='';
 const RSVP_URL='https://script.google.com/macros/s/AKfycbzqIJgtC2Q6G1N2jcUldrH2kBb_8N3blSV649oYGmckWQ5crTmNb2L8TISzcJbIkxOsvw/exec';
 f.addEventListener('submit',async e=>{e.preventDefault();const days=[$('d1c').checked&&'10 March (pheras)',$('d2c').checked&&'11 March (vows)'].filter(Boolean);
  const btn=f.querySelector('[type=submit]');
- if(RSVP_URL){btn.disabled=true;btn.textContent='Sending…';
-  /* the reply is only shown as received when the Sheet answers 'ok'; otherwise guests get the copy / WhatsApp fallback so nothing is lost */
-  let ok=false;try{const r=await fetch(RSVP_URL,{method:'POST',body:new URLSearchParams({name:$('nm').value.trim(),day1:$('d1c').checked?'Yes':'No',day2:$('d2c').checked?'Yes':'No',note:$('msg').value.trim()})});ok=r.ok&&(await r.text()).trim()==='ok'}catch(_){}
-  btn.disabled=false;btn.textContent='Send RSVP';
+ const fields={name:$('nm').value.trim(),day1:$('d1c').checked?'Yes':'No',day2:$('d2c').checked?'Yes':'No',note:$('msg').value.trim()};
+ if(RSVP_URL){btn.disabled=true;btn.textContent='Sending…';const ok=await sendRSVP(fields);btn.disabled=false;btn.textContent='Send RSVP';
   if(ok){done.classList.add('sent');done.querySelector('p').textContent='Your reply has reached us. We can’t wait to see you.';f.style.display='none';done.style.display='block';tie(true);return}}
  out.textContent=`RSVP — ${$('nm').value.trim()}\nAttending: ${days.length?days.join(' & '):"Sadly can't make it"}\n${$('msg').value.trim()}`.trim();
- $('wa').href='https://wa.me/?text='+encodeURIComponent(out.textContent);f.style.display='none';done.style.display='block';tie(true)});
-$('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(out.textContent);e.target.textContent='Copied'}catch(_){e.target.textContent='Select the text to copy'}});
+ $('wa').href='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(out.textContent);f.style.display='none';done.style.display='block';tie(true)});
+$('copy').addEventListener('click',async e=>{const t=out.textContent;let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true}catch(_){}
+ if(!ok){try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');ta.remove()}catch(_){}}
+ if(ok){e.target.textContent='Copied'}else{const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);e.target.textContent='Press and hold the text to copy'}});
+/* in a phone's WhatsApp, open the app directly; the web link loops back inside WhatsApp's own browser */
+$('wa').addEventListener('click',e=>{if(!/iPhone|iPad|Android/i.test(navigator.userAgent))return;e.preventDefault();
+ location.href='whatsapp://send?'+(WA_NUMBER?'phone='+WA_NUMBER+'&':'')+'text='+encodeURIComponent(out.textContent)});
 
 /* woven heart */
 function buildHeart(){const s=$('swatch');s.innerHTML='';const n=10,g=150/n,hp='M75 138C28 104 4 74 14 44C22 18 52 8 75 36C98 8 128 18 136 44C146 74 122 104 75 138Z';
