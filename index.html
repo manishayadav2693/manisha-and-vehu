@@ -251,7 +251,7 @@ form{display:block}
 #out{-webkit-user-select:text;user-select:text;white-space:pre-wrap;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:14px 2px;font:400 17px/1.6 Newsreader,serif;margin:16px 0}
 #knot{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;overflow:visible}
 #knot .stp image{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
-#knot:hover .stp image{transform:translateY(-4px) scale(1.03)}
+#knot .stp{transition:transform .9s cubic-bezier(.5,0,.2,1.15)}
 .knotcap{text-align:center;color:var(--soft);font-size:17px;transition:opacity .4s}
 
 /* faq */
@@ -404,7 +404,7 @@ footer .lab{margin-top:12px}
    <div class="lab">Kindly RSVP by</div>
    <div class="by" data-ekey="e35">31 January 2027</div>
    <svg id="knot" viewBox="0 0 400 270" aria-hidden="true"></svg>
-   <p class="knotcap" id="kcap">Tap the stamps to bring us together.</p>
+   <p class="knotcap" id="kcap">Your reply brings us together.</p>
   </div>
  </div>
 </section>
@@ -813,31 +813,36 @@ async function drawRoute(){if(routeDone||!RT.mp)return;routeDone=true;await anim
 
 /* rsvp: the two threads tie when you reply */
 let tied=false,KN={};
-function buildKnot(){const s=$('knot');s.innerHTML='';s.classList.add('knotHit');const defs=el('defs',{},s);
- const [ax,ay]=[104,100],[bx,by]=[296,100];
- /* our stamps: hers with plum chrysanthemums, his with marine orchids */
- const st=el('g',{},s);
- for(const [f,x,r,cx,lab] of [['her',-6,-5,62,'Manisha'],['his',270,5,338,'Vehu']]){const g=el('g',{class:'stp',transform:`rotate(${r} ${cx} 98)`},st);
-  const im=el('image',{href:`assets/stamp-${f}.webp`,x,y:14,width:136,height:168},g);el('title',{},im).textContent=lab+"'s stamp"}
- const looseA=`M${ax} ${ay}C120 205 160 236 192 240`,looseB=`M${bx} ${by}C285 220 245 240 208 242`;
- const tA=heartPath(ax,ay,200,148,15,-1),tB=heartPath(bx,by,200,148,15,1);
- KN.loose=el('g',{style:'transition:opacity .5s'},s);cord(KN.loose,'his',3.8,looseB);cord(KN.loose,'her',3.8,looseA);
- /* loose, the threads hang from the stamps to the heart's point; a tap carries the same threads on up into the heart */
- const mk=d=>{const id=uid('k'),m=el('mask',{id,maskUnits:'userSpaceOnUse',x:-20,y:-20,width:440,height:310},defs),p=el('path',{d,fill:'none',stroke:'#fff','stroke-width':20,'stroke-linecap':'butt'},m),L=p.getTotalLength();
-  const q=el('path',{d:d.slice(0,d.indexOf('C',d.indexOf('C')+1))},defs),f0=q.getTotalLength()*.74/L;q.remove();
-  const tip=p.getPointAtLength(f0*L);
-  p.setAttribute('stroke-dasharray',`${L} ${L+40}`);p.setAttribute('stroke-dashoffset',L*(1-(tied?1:f0)));return {id,p,L,f0,tip}};
- KN.mA=mk(tA);KN.mB=mk(tB);KN.tied=el('g',{},s);cord(KN.tied,'his',3.8,tB,{mask:`url(#${KN.mB.id})`});cord(KN.tied,'her',3.8,tA,{mask:`url(#${KN.mA.id})`});
- KN.beads=el('g',{opacity:tied?1:0,style:'transition:opacity .4s'},s);el('circle',{cx:200,cy:139,r:3.6,fill:'#1d6f66'},KN.beads);el('circle',{cx:200,cy:139,r:3.6,fill:T.acc},KN.beads);
- KN.bloom=el('g',{opacity:tied?1:0,style:'transition:opacity .6s'},s);marigold(KN.bloom,200,139,11);KN.loose.style.display='none';
- KN.tips=el('g',{opacity:tied?0:1,style:'transition:opacity .25s'},s);el('circle',{cx:f1(KN.mA.tip.x),cy:f1(KN.mA.tip.y),r:3.4,fill:T.acc},KN.tips);el('circle',{cx:f1(KN.mB.tip.x),cy:f1(KN.mB.tip.y),r:3.4,fill:'#1d6f66'},KN.tips);s.appendChild(st)}
-async function tie(on){if(tied===on)return;tied=on;
- {const c=$('kcap');if(c){c.style.opacity=0;setTimeout(()=>{c.textContent=on?'Manisha & Vehu, knotted in love.':'Tap the stamps to bring us together.';c.style.opacity=1},on?900:250)}}
- KN.tips.setAttribute('opacity',0);if(!on){KN.beads.setAttribute('opacity',0);KN.bloom.setAttribute('opacity',0)}
- await anim(on?1200:700,t=>{const v=on?t:1-t;for(const M of [KN.mA,KN.mB])M.p.setAttribute('stroke-dashoffset',M.L*(1-(M.f0+(1-M.f0)*v)))},eio);
- KN.beads.setAttribute('opacity',on?1:0);KN.bloom.setAttribute('opacity',on?1:0);if(!on)KN.tips.setAttribute('opacity',1);
- if(on){const r=$('knot').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*150/270,16)}}
-$('knot').addEventListener('click',()=>tie(!tied));
+function buildKnot(){const s=$('knot');s.innerHTML='';const defs=el('defs',{},s);
+ /* ink that looks pressed by hand: edges wobble a little and the ink is patchy */
+ defs.innerHTML='<filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="9" result="sp"/><feColorMatrix in="sp" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 0 0 0 1.6" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>';
+ /* our stamps: apart until a reply arrives */
+ KN.st=[];for(const [f,x,r,cx,lab,dx,r2] of [['her',-6,-5,62,'Manisha',70,-3],['his',270,5,338,'Vehu',-70,4]]){
+  const mv=el('g',{class:'mv',style:`transition:transform .9s cubic-bezier(.5,0,.2,1.15)`},s),g=el('g',{class:'stp',transform:`rotate(${r} ${cx} 98)`},mv);
+  const im=el('image',{href:`assets/stamp-${f}.webp`,x,y:14,width:136,height:168},g);el('title',{},im).textContent=lab+"'s stamp";KN.st.push({mv,g,cx,dx,r2,r})}
+ /* the postmark */
+ const cx=200,cy=190,R0=50,pm=el('g',{class:'pm',filter:'url(#ink)',opacity:0,style:`transform-origin:${cx}px ${cy}px`},s),ink='#5c1a49';
+ const L={fill:'none',stroke:ink};
+ el('circle',Object.assign({cx,cy,r:R0,'stroke-width':2.2},L),pm);el('circle',Object.assign({cx,cy,r:R0-18,'stroke-width':1.2},L),pm);
+ const arc=(id,rr,sweep)=>el('path',{id,d:`M${cx-rr} ${cy}A${rr} ${rr} 0 0 ${sweep} ${cx+rr} ${cy}`},defs);
+ arc('pmT',R0-12.5,1);arc('pmB',R0-5.5,0);
+ const tp=(id,t,sz)=>{const tx=el('text',{'font-family':'Jost, sans-serif','font-weight':600,'font-size':sz,'letter-spacing':'1.1',fill:ink,stroke:'#fbf6f0','stroke-width':2.4,'paint-order':'stroke','stroke-linejoin':'round'},pm),p2=el('textPath',{href:'#'+id,startOffset:'50%','text-anchor':'middle'},tx);p2.textContent=t};
+ tp('pmT','RECEIVED WITH LOVE',8);tp('pmB','10 · 11 MARCH 2027',7.8);
+ for(const a of [-1,1]){el('circle',{cx:cx+a*(R0-9),cy,r:1.4,fill:ink},pm)}
+ const mt=el('text',{x:cx,y:cy+7,'text-anchor':'middle','font-family':'Gloock, serif','font-size':20,fill:ink,stroke:'#fbf6f0','stroke-width':2.4,'paint-order':'stroke'},pm);mt.textContent='M&V';
+ /* cancellation waves trailing off to the right, as on real post */
+ for(let i=0;i<4;i++){const y=cy-18+i*12;let d=`M${cx+R0+4} ${y}`;for(let k=0;k<4;k++){const x=cx+R0+4+k*30;d+=`q7.5 -6 15 0t15 0`}el('path',Object.assign({d,'stroke-width':1.6,'stroke-linecap':'round'},L),pm)}
+ KN.pm=pm;if(tied)post(true,true)}
+async function post(on,instant){if(tied&&!instant)return;tied=true;
+ const c=$('kcap');if(c){c.style.opacity=0;setTimeout(()=>{c.textContent='Received, with love.';c.style.opacity=1},instant?0:1700)}
+ KN.st.forEach(q=>{if(instant||RM)q.mv.style.transition='none';q.mv.style.transform=`translateX(${q.dx}px)`;q.g.setAttribute('transform',`rotate(${q.r2} ${q.cx} 98)`)});
+ if(instant||RM){KN.pm.setAttribute('opacity',.85);return}
+ await wait(1000);
+ /* the thump: the postmark lands, and the stamps give a little under it */
+ KN.pm.setAttribute('opacity',.85);KN.pm.animate([{transform:'scale(1.45) rotate(-14deg)',opacity:0},{transform:'scale(.96) rotate(-6deg)',opacity:1,offset:.7},{transform:'scale(1) rotate(-6deg)',opacity:1}],{duration:380,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'});
+ await wait(270);$('knot').animate([{transform:'translateY(0)'},{transform:'translateY(3px) scale(.99)'},{transform:'translateY(0)'}],{duration:260,easing:'ease-out'});
+ const r=$('knot').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*190/270,12)}
+const tie=on=>{if(on)post(true)};
 const f=$('f'),done=$('done'),out=$('out');
 /* RSVPs go to a Google Sheet through its Apps Script web app; paste the deployment's /exec link here. Until then, guests copy their reply instead. */
 /* sends the reply as a script request, which works in every browser (WhatsApp's and Instagram's built-in ones too) and tells us it was saved */
