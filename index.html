@@ -222,7 +222,7 @@ p,summary,.knotcap,.tagcap{text-wrap:pretty}.letterbox p{margin:0 0 20px;font-si
 #route{display:block;width:100%;height:auto;margin-top:34px;overflow:visible}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,60px);margin-top:34px}
 .cols2 h3{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
-.cols2 p{margin:0 0 10px}.calls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.calls[hidden]{display:none}.calls .btn{flex:1 1 150px}
+.cols2 p{margin:0 0 10px}
 [data-ph]:empty::before{content:attr(data-ph);color:color-mix(in srgb,var(--soft) 60%,transparent);font-style:italic}
 @media (max-width:700px){.cols2{grid-template-columns:1fr}.vbox .btn{width:100%}}
 
@@ -265,10 +265,12 @@ details p{margin:0;padding:0 0 22px;color:var(--soft);max-width:40em}
 
 #page{position:relative}
 #thread{position:absolute;left:0;top:0;width:100%;pointer-events:none;overflow:visible}
-#swatch.arrive{animation:arrive 1.4s cubic-bezier(.3,1.5,.5,1)}
+#swatch{transition:opacity 1.1s ease,clip-path 1.3s cubic-bezier(.5,0,.2,1);clip-path:inset(0 0 0 0)}
+#swatch.wait{opacity:0;clip-path:inset(100% 0 0 0)}
+#swatch.arrive{animation:arrive 1.6s ease-out}
 @keyframes arrive{0%{filter:drop-shadow(0 0 0 transparent)}40%{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--spark) 80%,transparent))}100%{filter:drop-shadow(0 0 0 transparent)}}
 footer{position:relative;padding:150px 20px 110px;text-align:center}
-#swatch{display:block;width:170px;height:170px;margin:0 auto 24px;overflow:visible}
+#swatch{display:block;width:170px;height:170px;margin:0 auto 44px;overflow:visible}
 footer .m{font:400 clamp(38px,5vw,54px)/1 Gloock,serif;color:var(--acc);margin:0}
 footer .lab{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}.wd,.sr{opacity:1;transform:none;filter:none}h2.rh .tx{clip-path:none}}
@@ -362,8 +364,7 @@ footer .lab{margin-top:12px}
  <img id="route" src="assets/route-map.webp" alt="Map from Delhi airport through Gurugram to Khohar Haveli in Sohna">
  <div class="cols2">
   <div class="sr"><h3 class="lab" data-ekey="e31">Getting there</h3><p data-ekey="e32">A cab from Delhi airport is the easiest way to get here. The haveli is just off Sohna Road.</p></div>
-  <div class="sr"><h3 class="lab">On arrival</h3><p data-ekey="e50" data-ph="Detailed directions, drop-off point, where to park…">The property’s caretakers will be there to help you navigate. Still lost? Call Manisha or Vehu.</p>
-   <div class="calls" id="calls" hidden><a class="btn" id="callM" href="#">Call Manisha</a><a class="btn" id="callV" href="#">Call Vehu</a></div></div>
+  <div class="sr"><h3 class="lab">On arrival</h3><p data-ekey="e50" data-ph="Detailed directions, drop-off point, where to park…">The property’s caretakers will be there to help you navigate. Still lost? Call Manisha or Vehu.</p></div>
  </div>
 </section>
 
@@ -840,9 +841,6 @@ function sendRSVP(p){return new Promise(res=>{const cb='rsvp'+Date.now(),sc=docu
  const end=v=>{clearTimeout(t);try{delete window[cb]}catch(_){window[cb]=undefined}sc.remove();res(v)};
  window[cb]=d=>end(!!(d&&d.ok));sc.onerror=()=>end(false);t=setTimeout(()=>end(false),15000);
  sc.src=RSVP_URL+'?'+new URLSearchParams(Object.assign({},p,{callback:cb}));document.body.appendChild(sc)})}
-/* phone numbers for the call buttons, with the country code, e.g. '+919876543210' */
-const PHONES={manisha:'',vehu:''};
-if(PHONES.manisha&&PHONES.vehu){$('callM').href='tel:'+PHONES.manisha;$('callV').href='tel:'+PHONES.vehu;$('calls').hidden=false}
 /* if the Sheet can't be reached: copy the reply, or send it on WhatsApp (to this number, once it's filled in) */
 const WA_NUMBER='';
 const RSVP_URL='https://script.google.com/macros/s/AKfycbzqIJgtC2Q6G1N2jcUldrH2kBb_8N3blSV649oYGmckWQ5crTmNb2L8TISzcJbIkxOsvw/exec';
@@ -874,33 +872,46 @@ function buildHeart(){const s=$('swatch');s.innerHTML='';const n=10,g=150/n,hp='
 $('swatch').animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:1600,iterations:Infinity,easing:'ease-in-out'});
 $('swatch').addEventListener('click',()=>shower(16,1.2));
 
-/* one thread runs down the page as you scroll, the two strands twisting, and weaves into the heart */
+/* two threads run down the page as you scroll: hers down the left, from Rajasthan's side, his down the right.
+   At the end they swing in, cross at the heart's point, draw the heart between them, and the woven heart fills in. */
 const TH={};
 function buildThread(){const pg=$('page'),sv=$('thread'),sw=$('swatch');if(!pg||!sw)return;sv.innerHTML='';
  const W=pg.clientWidth,Hp=pg.offsetHeight,mob=W<640,st=document.querySelector('section.s'),pad=parseFloat(getComputedStyle(st).paddingLeft)||24;
- const left=Math.max(0,(W-1120)/2)+pad,gx=Math.max(mob?11:16,left*.5),A=mob?3:4.2,lam=mob?70:96,wd=mob?1.7:2.3;
+ const left=Math.max(0,(W-1120)/2)+pad,gx=Math.max(mob?11:16,left*.5),A=mob?1.8:2.4,lam=mob?120:160,wd=mob?2:2.6;
  sv.setAttribute('viewBox',`0 0 ${W} ${Hp}`);sv.style.height=Hp+'px';
- const pr=pg.getBoundingClientRect(),sr=sw.getBoundingClientRect(),k=sr.width/150,cx=sr.left-pr.left+75*k,cy=sr.top-pr.top+34*k;
- /* the route: down the margin, then a curve across to the heart's cleft */
- const y1=cy-150,base=[];for(let y=0;y<=y1;y+=6)base.push([gx,y]);
- const bz=(t,a,b,c,d)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
- for(let i=1;i<=70;i++){const t=i/70;base.push([bz(t,gx,gx,cx-150,cx),bz(t,y1,cy-10,cy-70,cy)])}
- let acc=0;const S=[0];for(let i=1;i<base.length;i++){acc+=Math.hypot(base[i][0]-base[i-1][0],base[i][1]-base[i-1][1]);S.push(acc)}
- const tot=acc,fade=Math.max(1,tot-S[base.length-71]);
- const strand=sg=>{const pts=base.map(([x,y],i)=>{const a=i?Math.atan2(base[i][1]-base[i-1][1],base[i][0]-base[i-1][0]):Math.PI/2,nx=-Math.sin(a),ny=Math.cos(a),f=Math.min(1,(tot-S[i])/fade),o=sg*A*Math.sin(S[i]/lam*Math.PI*2)*f;return [x+nx*o,y+ny*o]});
-  const d='M'+pts.map(q=>f1(q[0])+' '+f1(q[1])).join('L');let L=0;const C=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);C.push(L)}return {d,L,C}};
- TH.base=base;TH.n=base.length;TH.str=[];
- for(const [sg,type] of [[1,'his'],[-1,'her']]){const q=strand(sg),col=((T.cord&&T.cord[type])||CORD[type])[0];
-  const pa=el('path',{d:q.d,fill:'none',stroke:col,'stroke-width':wd,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':`${f1(q.L)} ${f1(q.L+40)}`,opacity:.9},sv);TH.str.push({pa,...q})}
- TH.tip=el('g',{},sv);marigold(TH.tip,0,0,mob?5:6.5);TH.done=TH.done||false;TH.last=-1;drawThread(true)}
-function drawThread(force){if(!TH.str)return;const pg=$('page'),top=pg.getBoundingClientRect().top;
- /* the tip sits two-thirds of the way down the screen; near the end of the page it finishes the curve into the heart */
- let i;const j=TH.n-71,b=TH.base;if(RM||TH.done)i=TH.n-1;else{const ty=innerHeight*.66-top,atEnd=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
-  if(ty<b[j][1]&&!atEnd)i=Math.max(0,Math.min(j,Math.floor(ty/6)));else{const over=atEnd?1:Math.min(1,(ty-b[j][1])/(b[TH.n-1][1]-b[j][1]));i=j+Math.round(over*70)}}
- if(i===TH.last&&!force)return;TH.last=i;
- TH.str.forEach(q=>q.pa.setAttribute('stroke-dashoffset',f1(q.L-q.C[i])));
- const [x,y]=TH.base[i];TH.tip.setAttribute('transform',`translate(${f1(x)} ${f1(y)})`);TH.tip.style.opacity=i>=TH.n-1||i<2?0:1;
- if(i>=TH.n-1&&!TH.done&&!RM){TH.done=true;const sw=$('swatch');sw.classList.remove('arrive');void sw.getBBox();sw.classList.add('arrive');const r=sw.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.3,18)}}
+ const pr=pg.getBoundingClientRect(),sr=sw.getBoundingClientRect(),k=sr.width/150,ox=sr.left-pr.left,oy=sr.top-pr.top,P=(x,y)=>[ox+x*k,oy+y*k];
+ const bx=ox+75*k,by=oy+138*k,yTop=by-90;
+ const cub=(a,b,c,d,n,out)=>{for(let i=1;i<=n;i++){const t=i/n,u=1-t;out.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]])}};
+ TH.str=[];TH.done=TH.done||false;
+ for(const [sd,type] of [[-1,'her'],[1,'his']]){const x0=sd<0?gx:W-gx,pts=[];
+  for(let y=0;y<=yTop;y+=6){const f=Math.min(1,(yTop-y)/200);pts.push([x0+sd*A*Math.sin(y/lam*Math.PI*2)*f,y])}
+  const j=pts.length-1;
+  /* swing in and reach the point heading up and across, the way the heart's far half begins */
+  const e=-sd;cub(pts[j],[x0,by+30],[bx-e*60*k,by+46*k],[bx,by],60,pts);
+  /* then draw the far half of the heart, up and round to the cleft */
+  const q=[P(75,138),P(75+e*47,104),P(75+e*71,74),P(75+e*61,44)];cub(q[0],q[1],q[2],q[3],36,pts);
+  cub(P(75+e*61,44),P(75+e*53,18),P(75+e*23,8),P(75,36),30,pts);
+  const d='M'+pts.map(v=>f1(v[0])+' '+f1(v[1])).join('L');let L=0;const C=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);C.push(L)}
+  const [c1,c2]=((T.cord&&T.cord[type])||CORD[type]),g=el('g',{},sv);
+  const mkp=(col,w,o)=>el('path',{d,fill:'none',stroke:col,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':`${f1(L)} ${f1(L+40)}`,opacity:o},g);
+  const tip=el('g',{},sv);marigold(tip,0,0,mob?5:6.5);
+  TH.str.push({pts,C,L,j,paths:[mkp(c1,wd,.95),mkp(c2,wd*.34,.75)],tip})}
+ TH.j=Math.min(...TH.str.map(q=>q.j));TH.last=-1;
+ if(!RM&&!TH.done)sw.classList.add('wait');drawThread(true)}
+/* f: how far along, 0..1 for the descent, then 1..2 for the finale */
+function setThread(f){TH.str.forEach(q=>{const n=q.pts.length-1,i=f<=1?Math.round(f*q.j):Math.round(q.j+(f-1)*(n-q.j));
+ q.paths.forEach(pa=>pa.setAttribute('stroke-dashoffset',f1(q.L-q.C[i])));const [x,y]=q.pts[i];q.tip.setAttribute('transform',`translate(${f1(x)} ${f1(y)})`);q.tip.style.opacity=(i<2||i>=n)?0:1})}
+function drawThread(force){if(!TH.str)return;
+ if(RM||TH.done){setThread(2);$('swatch').classList.remove('wait');return}
+ if(TH.busy)return;
+ const top=$('page').getBoundingClientRect().top,ty=innerHeight*.66-top,yTop=TH.str[0].pts[TH.j][1],atEnd=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+ const f=Math.max(0,Math.min(1,ty/yTop));if(f===TH.last&&!force)return;TH.last=f;setThread(f);
+ if(f>=1||atEnd)finale()}
+async function finale(){if(TH.busy||TH.done)return;TH.busy=true;const f0=TH.last;
+ await anim(1+500*(1-Math.min(1,f0)),t=>setThread(f0+(1-f0)*t));
+ await anim(1900,t=>setThread(1+t),eio);
+ TH.done=true;TH.busy=false;setThread(2);const sw=$('swatch');sw.classList.remove('wait');sw.classList.add('arrive');
+ const r=sw.getBoundingClientRect();setTimeout(()=>burst(r.left+r.width/2,r.top+r.height*.35,22),350)}
 {let q=0;addEventListener('scroll',()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;drawThread()})},{passive:true})}
 if('ResizeObserver' in window){let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(buildThread,120)}).observe($('page'))}
 
